@@ -8,7 +8,7 @@ import '../models/quote.dart';
 import '../stocks.dart';
 
 /// Ticks per second, per stock, when the app starts.
-const double kDefaultTicksPerSecond = 2;
+const double kDefaultTicksPerSecond = 1;
 const List<double> kTickRateOptions = [0.5, 1, 2, 5, 10, 20];
 
 /// Mock exchange feed. The single source of prices for the whole app.

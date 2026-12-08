@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format.dart';
 import '../../core/theme.dart';
+import '../../data/models/quote.dart';
 import '../../data/providers.dart';
 import '../../data/stocks.dart';
 import 'flash_on_tick.dart';
@@ -22,9 +23,9 @@ class QuoteRow extends ConsumerWidget {
     return RepaintBoundary(
       child: InkWell(
         onTap: onTap,
-        child: FlashOnTick(
-          quote: feed.watch(symbol),
-          builder: (context, q) => Padding(
+        child: ValueListenableBuilder<Quote>(
+          valueListenable: feed.watch(symbol),
+          builder: (context, q, _) => Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
             child: Row(
               children: [
@@ -44,15 +45,22 @@ class QuoteRow extends ConsumerWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(
-                      formatAmount(q.ltp),
-                      style: numStyle.copyWith(
-                          fontSize: 14.5, fontWeight: FontWeight.w500, color: changeColor(q.sign)),
+                    FlashOnTick(
+                      symbol: symbol,
+                      ltp: q.ltp,
+                      child: Text(
+                        formatAmount(q.ltp),
+                        style: numStyle.copyWith(
+                            fontSize: 14.5, fontWeight: FontWeight.w500, color: changeColor(q.sign)),
+                      ),
                     ),
                     const SizedBox(height: 3),
-                    Text(
-                      '${formatAmount(q.change, signed: true)}  (${formatPercent(q.changePercent)})',
-                      style: numStyle.copyWith(fontSize: 11.5, color: AppColors.muted),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 5),
+                      child: Text(
+                        '${formatAmount(q.change, signed: true)}  (${formatPercent(q.changePercent)})',
+                        style: numStyle.copyWith(fontSize: 11.5, color: AppColors.muted),
+                      ),
                     ),
                   ],
                 ),

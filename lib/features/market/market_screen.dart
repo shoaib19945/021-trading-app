@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format.dart';
 import '../../core/theme.dart';
+import '../../data/models/quote.dart';
 import '../../data/providers.dart';
 import '../../data/stocks.dart';
 import '../common/flash_on_tick.dart';
@@ -110,12 +111,12 @@ class _MarketRow extends ConsumerWidget {
     return RepaintBoundary(
       child: InkWell(
         onTap: () => openOrderTicket(context, symbol),
-        child: FlashOnTick(
-          quote: feed.watch(symbol),
-          builder: (context, q) {
+        child: ValueListenableBuilder<Quote>(
+          valueListenable: feed.watch(symbol),
+          builder: (context, q, _) {
             final color = changeColor(q.sign);
             return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Row(
                 children: [
                   Expanded(
@@ -126,9 +127,16 @@ class _MarketRow extends ConsumerWidget {
                   ),
                   SizedBox(
                     width: _colLtp,
-                    child: Text(formatAmount(q.ltp),
-                        textAlign: TextAlign.right,
-                        style: numStyle.copyWith(fontSize: 14, fontWeight: FontWeight.w500)),
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: FlashOnTick(
+                        symbol: symbol,
+                        ltp: q.ltp,
+                        child: Text(formatAmount(q.ltp),
+                            textAlign: TextAlign.right,
+                            style: numStyle.copyWith(fontSize: 14, fontWeight: FontWeight.w500)),
+                      ),
+                    ),
                   ),
                   SizedBox(
                     width: _colChg,

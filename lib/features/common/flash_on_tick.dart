@@ -1,16 +1,20 @@
-import 'package:flutter/foundation.dart';
+import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
-import '../../data/models/quote.dart';
 
-/// Rebuilds [builder] whenever [quote] ticks and briefly tints the background
-/// green or red depending on the direction of the move.
+/// Briefly tints a tight pill behind [child] green or red when [ltp] moves.
 class FlashOnTick extends StatefulWidget {
-  const FlashOnTick({super.key, required this.quote, required this.builder});
+  const FlashOnTick({
+    super.key,
+    required this.symbol,
+    required this.ltp,
+    required this.child,
+  });
 
-  final ValueListenable<Quote> quote;
-  final Widget Function(BuildContext context, Quote quote) builder;
+  final String symbol;
+  final Decimal ltp;
+  final Widget child;
 
   @override
   State<FlashOnTick> createState() => _FlashOnTickState();
@@ -18,32 +22,18 @@ class FlashOnTick extends StatefulWidget {
 
 class _FlashOnTickState extends State<FlashOnTick> with SingleTickerProviderStateMixin {
   late final AnimationController _flash =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 450), value: 1);
-  late Quote _last = widget.quote.value;
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 260), value: 1);
   Color _tint = Colors.transparent;
-
-  @override
-  void initState() {
-    super.initState();
-    widget.quote.addListener(_onTick);
-  }
 
   @override
   void didUpdateWidget(FlashOnTick old) {
     super.didUpdateWidget(old);
-    if (old.quote != widget.quote) {
+    if (old.symbol != widget.symbol) {
       // Row was rebound to another symbol (e.g. after reorder): reset, no flash.
-      old.quote.removeListener(_onTick);
-      widget.quote.addListener(_onTick);
-      _last = widget.quote.value;
       _flash.value = 1;
+      return;
     }
-  }
-
-  void _onTick() {
-    final next = widget.quote.value;
-    final diff = next.ltp.compareTo(_last.ltp);
-    _last = next;
+    final diff = widget.ltp.compareTo(old.ltp);
     if (diff == 0) return;
     _tint = diff > 0 ? AppColors.up : AppColors.down;
     _flash.forward(from: 0);
@@ -51,7 +41,6 @@ class _FlashOnTickState extends State<FlashOnTick> with SingleTickerProviderStat
 
   @override
   void dispose() {
-    widget.quote.removeListener(_onTick);
     _flash.dispose();
     super.dispose();
   }
@@ -61,15 +50,18 @@ class _FlashOnTickState extends State<FlashOnTick> with SingleTickerProviderStat
     return AnimatedBuilder(
       animation: _flash,
       builder: (context, child) {
-        final alpha = (1 - _flash.value) * 0.16;
-        return ColoredBox(
-          color: alpha == 0 ? Colors.transparent : _tint.withValues(alpha: alpha),
+        final alpha = (1 - _flash.value) * 0.22;
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            color: alpha == 0 ? Colors.transparent : _tint.withValues(alpha: alpha),
+            borderRadius: const BorderRadius.all(Radius.circular(3)),
+          ),
           child: child,
         );
       },
-      child: ValueListenableBuilder<Quote>(
-        valueListenable: widget.quote,
-        builder: (context, q, _) => widget.builder(context, q),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+        child: widget.child,
       ),
     );
   }
