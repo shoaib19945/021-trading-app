@@ -6,7 +6,6 @@ import '../../core/theme.dart';
 import '../../data/models/quote.dart';
 import '../../data/providers.dart';
 import '../../data/stocks.dart';
-import 'flash_on_tick.dart';
 
 /// Watchlist row: symbol and company/exchange on the left, LTP and change on the right.
 class QuoteRow extends ConsumerWidget {
@@ -73,25 +72,18 @@ class QuoteRow extends ConsumerWidget {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      FlashOnTick(
-                        symbol: symbol,
-                        ltp: q.ltp,
-                        child: Text(
-                          formatAmount(q.ltp),
-                          style: numStyle.copyWith(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w600,
-                            color: color,
-                          ),
+                      Text(
+                        formatAmount(q.ltp),
+                        style: numStyle.copyWith(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w600,
+                          color: color,
                         ),
                       ),
                       const SizedBox(height: 3),
-                      Padding(
-                        padding: const EdgeInsets.only(right: 4),
-                        child: Text(
-                          '${formatAmount(q.change, signed: true)} (${formatPercent(q.changePercent)})',
-                          style: numStyle.copyWith(fontSize: 11.5, color: AppColors.secondary),
-                        ),
+                      Text(
+                        '${formatAmount(q.change, signed: true)} (${formatPercent(q.changePercent)})',
+                        style: numStyle.copyWith(fontSize: 11.5, color: AppColors.secondary),
                       ),
                     ],
                   ),

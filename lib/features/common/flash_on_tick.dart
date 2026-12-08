@@ -23,7 +23,7 @@ class FlashOnTick extends StatefulWidget {
 
 class _FlashOnTickState extends State<FlashOnTick> with SingleTickerProviderStateMixin {
   late final AnimationController _flash =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 260), value: 1);
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 200), value: 1);
   int _direction = 0;
   Color _tint = Colors.transparent;
 
@@ -54,7 +54,7 @@ class _FlashOnTickState extends State<FlashOnTick> with SingleTickerProviderStat
     return AnimatedBuilder(
       animation: _flash,
       builder: (context, child) {
-        final alpha = (1 - _flash.value) * 0.22;
+        final alpha = (1 - _flash.value) * 0.12;
         return DecoratedBox(
           decoration: BoxDecoration(
             color: alpha == 0 ? Colors.transparent : _tint.withValues(alpha: alpha),
