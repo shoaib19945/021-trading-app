@@ -1,0 +1,148 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/format.dart';
+import '../../core/theme.dart';
+import '../../data/providers.dart';
+import '../../data/stocks.dart';
+import '../common/flash_on_tick.dart';
+import '../ticket/order_ticket_screen.dart';
+
+/// All 10 stocks in a dense table. Each row listens only to its own symbol.
+class MarketScreen extends ConsumerWidget {
+  const MarketScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final feed = ref.watch(marketFeedProvider);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Market'),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: ValueListenableBuilder<int>(
+              valueListenable: feed.observedTicksPerSecond,
+              builder: (context, tps, _) => ValueListenableBuilder<bool>(
+                valueListenable: feed.running,
+                builder: (context, running, _) => _FeedStatus(running: running, tps: tps),
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          const _HeaderRow(),
+          const Divider(),
+          Expanded(
+            child: ListView.separated(
+              itemCount: kStocks.length,
+              separatorBuilder: (_, _) => const Divider(indent: 16, endIndent: 16),
+              itemBuilder: (context, i) => _MarketRow(symbol: kStocks[i].symbol),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FeedStatus extends StatelessWidget {
+  const _FeedStatus({required this.running, required this.tps});
+  final bool running;
+  final int tps;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(
+            color: running ? AppColors.up : AppColors.muted,
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          running ? '$tps ticks/s' : 'Paused',
+          style: numStyle.copyWith(fontSize: 12, color: AppColors.muted),
+        ),
+      ],
+    );
+  }
+}
+
+const _colLtp = 84.0;
+const _colChg = 72.0;
+const _colPct = 64.0;
+
+class _HeaderRow extends StatelessWidget {
+  const _HeaderRow();
+
+  @override
+  Widget build(BuildContext context) {
+    const style = TextStyle(fontSize: 11, color: AppColors.muted, letterSpacing: 0.3);
+    return const Padding(
+      padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Row(
+        children: [
+          Expanded(child: Text('SYMBOL', style: style)),
+          SizedBox(width: _colLtp, child: Text('LTP', textAlign: TextAlign.right, style: style)),
+          SizedBox(width: _colChg, child: Text('CHG', textAlign: TextAlign.right, style: style)),
+          SizedBox(width: _colPct, child: Text('CHG%', textAlign: TextAlign.right, style: style)),
+        ],
+      ),
+    );
+  }
+}
+
+class _MarketRow extends ConsumerWidget {
+  const _MarketRow({required this.symbol});
+  final String symbol;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final feed = ref.watch(marketFeedProvider);
+    return RepaintBoundary(
+      child: InkWell(
+        onTap: () => openOrderTicket(context, symbol),
+        child: FlashOnTick(
+          quote: feed.watch(symbol),
+          builder: (context, q) {
+            final color = changeColor(q.sign);
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(symbol, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                  ),
+                  SizedBox(
+                    width: _colLtp,
+                    child: Text(formatAmount(q.ltp),
+                        textAlign: TextAlign.right,
+                        style: numStyle.copyWith(fontSize: 14, fontWeight: FontWeight.w500)),
+                  ),
+                  SizedBox(
+                    width: _colChg,
+                    child: Text(formatAmount(q.change, signed: true),
+                        textAlign: TextAlign.right, style: numStyle.copyWith(fontSize: 13, color: color)),
+                  ),
+                  SizedBox(
+                    width: _colPct,
+                    child: Text(formatPercent(q.changePercent),
+                        textAlign: TextAlign.right, style: numStyle.copyWith(fontSize: 13, color: color)),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
