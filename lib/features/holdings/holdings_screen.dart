@@ -209,9 +209,15 @@ class _SortedHoldingsState extends State<_SortedHoldings> {
     Decimal ltp(Holding h) => widget.feed.quoteOf(h.symbol).ltp;
     switch (widget.sort) {
       case HoldingSort.pnl:
-        list.sort((a, b) => b.pnl(ltp(b)).compareTo(a.pnl(ltp(a))));
+        list.sort((a, b) {
+          final cmp = b.pnl(ltp(b)).compareTo(a.pnl(ltp(a)));
+          return cmp != 0 ? cmp : a.symbol.compareTo(b.symbol);
+        });
       case HoldingSort.value:
-        list.sort((a, b) => b.currentValue(ltp(b)).compareTo(a.currentValue(ltp(a))));
+        list.sort((a, b) {
+          final cmp = b.currentValue(ltp(b)).compareTo(a.currentValue(ltp(a)));
+          return cmp != 0 ? cmp : a.symbol.compareTo(b.symbol);
+        });
       case HoldingSort.symbol:
         list.sort((a, b) => a.symbol.compareTo(b.symbol));
     }
@@ -265,7 +271,7 @@ class _HoldingRow extends StatelessWidget {
                     children: [
                       Text(holding.symbol, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
                       const Spacer(),
-                      Text(formatAmount(pnl, signed: true),
+                      Text(formatRupee(pnl, signed: true),
                           style: numStyle.copyWith(fontSize: 15, fontWeight: FontWeight.w500, color: color)),
                     ],
                   ),

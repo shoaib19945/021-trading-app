@@ -119,7 +119,10 @@ class _MarketRow extends ConsumerWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(symbol, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                    child: Text(symbol,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
                   ),
                   SizedBox(
                     width: _colLtp,

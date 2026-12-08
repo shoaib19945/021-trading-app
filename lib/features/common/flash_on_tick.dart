@@ -59,14 +59,18 @@ class _FlashOnTickState extends State<FlashOnTick> with SingleTickerProviderStat
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: Listenable.merge([_flash, widget.quote]),
-      builder: (context, _) {
+      animation: _flash,
+      builder: (context, child) {
         final alpha = (1 - _flash.value) * 0.16;
         return ColoredBox(
           color: alpha == 0 ? Colors.transparent : _tint.withValues(alpha: alpha),
-          child: widget.builder(context, widget.quote.value),
+          child: child,
         );
       },
+      child: ValueListenableBuilder<Quote>(
+        valueListenable: widget.quote,
+        builder: (context, q, _) => widget.builder(context, q),
+      ),
     );
   }
 }
