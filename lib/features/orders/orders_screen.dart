@@ -14,7 +14,7 @@ class OrdersScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final orders = ref.watch(portfolioProvider.select((p) => p.orders));
     return Scaffold(
-      appBar: AppBar(title: const Text('Orders')),
+      appBar: AppBar(title: Text('Orders${orders.isEmpty ? '' : ' (${orders.length})'}')),
       body: orders.isEmpty
           ? const EmptyState(
               icon: Icons.receipt_long_outlined,
@@ -23,7 +23,7 @@ class OrdersScreen extends ConsumerWidget {
             )
           : ListView.separated(
               itemCount: orders.length,
-              separatorBuilder: (_, _) => const Divider(),
+              separatorBuilder: (_, _) => const Divider(indent: 16, endIndent: 16),
               itemBuilder: (context, i) => _OrderRow(order: orders[i]),
             ),
     );
@@ -39,36 +39,57 @@ class _OrderRow extends StatelessWidget {
     final color = order.side == OrderSide.buy ? AppColors.buy : AppColors.sell;
     const small = TextStyle(fontSize: 12, color: AppColors.muted);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
       child: Column(
         children: [
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(2)),
-                child: Text(order.side.label, style: TextStyle(color: color, fontSize: 10.5, fontWeight: FontWeight.w600)),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  order.side.label,
+                  style: TextStyle(color: color, fontSize: 10.5, fontWeight: FontWeight.w600, letterSpacing: 0.3),
+                ),
               ),
               const SizedBox(width: 8),
               Text('${formatQty(order.quantity)} qty', style: numStyle.merge(small)),
               const Spacer(),
-              Text(formatDateTime(order.placedAt), style: numStyle.merge(small)),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppColors.up.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: const Text(
+                  'COMPLETE',
+                  style: TextStyle(
+                    color: AppColors.up,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.3,
+                  ),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 6),
           Row(
             children: [
-              Text(order.symbol, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500)),
+              Text(order.symbol, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
               const Spacer(),
-              Text(formatRupee(order.value), style: numStyle.copyWith(fontSize: 14.5)),
+              Text(formatRupee(order.value), style: numStyle.copyWith(fontSize: 14.5, fontWeight: FontWeight.w600)),
             ],
           ),
           const SizedBox(height: 4),
           Row(
             children: [
-              const Text('MARKET', style: small),
+              Text('NSE · MARKET · ${formatDateTime(order.placedAt)}', style: numStyle.merge(small)),
               const Spacer(),
-              Text('@ ${formatAmount(order.price)}', style: numStyle.merge(small)),
+              Text('Avg. ₹${formatAmount(order.price)}', style: numStyle.merge(small)),
             ],
           ),
         ],

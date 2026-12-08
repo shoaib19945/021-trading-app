@@ -52,15 +52,23 @@ class _HoldingsScreenState extends ConsumerState<HoldingsScreen> {
               initialValue: _sort,
               onSelected: (s) => setState(() => _sort = s),
               itemBuilder: (_) => [
-                for (final s in HoldingSort.values) CheckedPopupMenuItem(value: s, checked: s == _sort, child: Text(s.label)),
+                for (final s in HoldingSort.values)
+                  CheckedPopupMenuItem(value: s, checked: s == _sort, child: Text(s.label)),
               ],
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Container(
+                margin: const EdgeInsets.only(right: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: AppColors.border),
+                ),
                 child: Row(
                   children: [
-                    const Icon(Icons.sort, size: 18, color: AppColors.muted),
-                    const SizedBox(width: 4),
-                    Text(_sort.label, style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+                    const Icon(Icons.sort, size: 15, color: AppColors.secondary),
+                    const SizedBox(width: 5),
+                    Text(_sort.label,
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: AppColors.secondary)),
                   ],
                 ),
               ),
@@ -80,7 +88,6 @@ class _HoldingsScreenState extends ConsumerState<HoldingsScreen> {
           : Column(
               children: [
                 _Summary(holdings: holdings.values.toList(), feed: feed),
-                const Divider(),
                 Expanded(child: _SortedHoldings(holdings: holdings, feed: feed, sort: _sort)),
               ],
             ),
@@ -109,32 +116,52 @@ class _Summary extends StatelessWidget {
           }
           final pnl = current - invested;
           final pct = percentOf(pnl, invested);
+          final color = changeColor(pnl.sign);
           return Container(
             color: AppColors.surface,
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(child: _Stat(label: 'Invested', value: formatRupee(invested))),
-                    Expanded(
-                      child: _Stat(label: 'Current', value: formatRupee(current), alignEnd: true),
-                    ),
-                  ],
-                ),
-                const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Divider()),
-                Row(
-                  children: [
-                    const Text('Total P&L', style: TextStyle(fontSize: 13, color: AppColors.muted)),
-                    const Spacer(),
-                    Text(
-                      '${formatRupee(pnl, signed: true)}  ${formatPercent(pct)}',
-                      style: numStyle.copyWith(
-                          fontSize: 15, fontWeight: FontWeight.w600, color: changeColor(pnl.sign)),
-                    ),
-                  ],
-                ),
-              ],
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: _Stat(label: 'Invested', value: formatRupee(invested))),
+                      Expanded(
+                        child: _Stat(label: 'Current', value: formatRupee(current), alignEnd: true),
+                      ),
+                    ],
+                  ),
+                  const Padding(padding: EdgeInsets.symmetric(vertical: 11), child: Divider()),
+                  Row(
+                    children: [
+                      const Text('Total P&L', style: TextStyle(fontSize: 13, color: AppColors.muted)),
+                      const Spacer(),
+                      Text(
+                        formatRupee(pnl, signed: true),
+                        style: numStyle.copyWith(fontSize: 16, fontWeight: FontWeight.w600, color: color),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: color.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          formatPercent(pct),
+                          style: numStyle.copyWith(fontSize: 11.5, fontWeight: FontWeight.w600, color: color),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           );
         },
@@ -154,9 +181,9 @@ class _Stat extends StatelessWidget {
     return Column(
       crossAxisAlignment: alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
-        const SizedBox(height: 4),
-        Text(value, style: numStyle.copyWith(fontSize: 15, fontWeight: FontWeight.w500)),
+        Text(label, style: const TextStyle(fontSize: 11.5, color: AppColors.muted)),
+        const SizedBox(height: 3),
+        Text(value, style: numStyle.copyWith(fontSize: 15, fontWeight: FontWeight.w600)),
       ],
     );
   }
@@ -230,7 +257,11 @@ class _SortedHoldingsState extends State<_SortedHoldings> {
       itemCount: _order.length,
       itemBuilder: (context, i) {
         final holding = widget.holdings[_order[i]]!;
-        return _HoldingRow(key: ValueKey(holding.symbol), holding: holding, quote: widget.feed.watch(holding.symbol));
+        return _HoldingRow(
+          key: ValueKey(holding.symbol),
+          holding: holding,
+          quote: widget.feed.watch(holding.symbol),
+        );
       },
     );
   }
@@ -249,7 +280,7 @@ class _HoldingRow extends StatelessWidget {
         onTap: () => openOrderTicket(context, holding.symbol, side: OrderSide.sell),
         child: Container(
           decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.divider))),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
           child: ValueListenableBuilder<Quote>(
             valueListenable: quote,
             builder: (context, q, _) {
@@ -259,29 +290,35 @@ class _HoldingRow extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Text('Qty. ${formatQty(holding.quantity)}  ·  Avg. ${formatAmount(holding.avgPrice)}',
+                      Text('Qty. ${formatQty(holding.quantity)}  ·  Avg. ₹${formatAmount(holding.avgPrice)}',
                           style: numStyle.merge(small)),
                       const Spacer(),
-                      Text(formatPercent(holding.pnlPercent(q.ltp)),
-                          style: numStyle.merge(small).copyWith(color: color)),
+                      Text(
+                        formatPercent(holding.pnlPercent(q.ltp)),
+                        style: numStyle.copyWith(fontSize: 12, fontWeight: FontWeight.w500, color: color),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 5),
                   Row(
                     children: [
-                      Text(holding.symbol, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+                      Text(holding.symbol, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                       const Spacer(),
-                      Text(formatRupee(pnl, signed: true),
-                          style: numStyle.copyWith(fontSize: 15, fontWeight: FontWeight.w500, color: color)),
+                      Text(
+                        formatRupee(pnl, signed: true),
+                        style: numStyle.copyWith(fontSize: 15, fontWeight: FontWeight.w600, color: color),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 5),
                   Row(
                     children: [
-                      Text('Cur. ${formatAmount(holding.currentValue(q.ltp))}', style: numStyle.merge(small)),
+                      Text('Cur. ₹${formatAmount(holding.currentValue(q.ltp))}', style: numStyle.merge(small)),
                       const Spacer(),
-                      Text('LTP ${formatAmount(q.ltp)} (${formatPercent(q.changePercent)})',
-                          style: numStyle.merge(small)),
+                      Text(
+                        'LTP ₹${formatAmount(q.ltp)} (${formatPercent(q.changePercent)})',
+                        style: numStyle.merge(small),
+                      ),
                     ],
                   ),
                 ],

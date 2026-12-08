@@ -313,19 +313,42 @@ class _SearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        child: Row(
-          children: [
-            const Icon(Icons.search, size: 20, color: AppColors.muted),
-            const SizedBox(width: 10),
-            const Expanded(
-              child: Text('Search & add', style: TextStyle(color: AppColors.muted, fontSize: 14)),
-            ),
-            Text('$count/10', style: numStyle.copyWith(color: AppColors.muted, fontSize: 12)),
-          ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.search, size: 18, color: AppColors.muted),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Search & add stocks',
+                  style: TextStyle(color: AppColors.muted, fontSize: 13.5),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Text(
+                  '$count/10',
+                  style: numStyle.copyWith(color: AppColors.secondary, fontSize: 11, fontWeight: FontWeight.w500),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -42,15 +42,19 @@ class _OrderTicketScreenState extends ConsumerState<OrderTicketScreen> {
 
   Color get _sideColor => _side == OrderSide.buy ? AppColors.buy : AppColors.sell;
 
-  void _step(int delta) {
-    final current = int.tryParse(_qtyController.text.trim()) ?? 0;
-    final next = (current + delta).clamp(1, kMaxOrderQuantity);
-    _qtyController.text = '$next';
+  void _setQty(int qty) {
+    final clamped = qty.clamp(1, kMaxOrderQuantity);
+    _qtyController.text = '$clamped';
     _qtyController.selection = TextSelection.collapsed(offset: _qtyController.text.length);
     setState(() {
       _touched = true;
       _submitError = null;
     });
+  }
+
+  void _step(int delta) {
+    final current = int.tryParse(_qtyController.text.trim()) ?? 0;
+    _setQty(current + delta);
   }
 
   void _submit(int quantity) {
@@ -81,19 +85,19 @@ class _OrderTicketScreenState extends ConsumerState<OrderTicketScreen> {
       appBar: AppBar(
         backgroundColor: _sideColor,
         foregroundColor: Colors.white,
-        titleTextStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w500, color: Colors.white),
+        titleTextStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: Colors.white),
         title: Text('${_side.label} ${widget.symbol}'),
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(28),
+          preferredSize: const Size.fromHeight(30),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: Align(
               alignment: Alignment.centerLeft,
               child: ValueListenableBuilder<Quote>(
                 valueListenable: feed.watch(widget.symbol),
                 builder: (context, q, _) => Text(
-                  'NSE  ₹${formatAmount(q.ltp)}  ${formatAmount(q.change, signed: true)} (${formatPercent(q.changePercent)})',
-                  style: numStyle.copyWith(color: Colors.white.withValues(alpha: 0.9), fontSize: 12.5),
+                  'NSE  ·  ₹${formatAmount(q.ltp)}  ${formatAmount(q.change, signed: true)} (${formatPercent(q.changePercent)})',
+                  style: numStyle.copyWith(color: Colors.white.withValues(alpha: 0.92), fontSize: 12.5),
                 ),
               ),
             ),
@@ -130,7 +134,7 @@ class _OrderTicketScreenState extends ConsumerState<OrderTicketScreen> {
                           _submitError = null;
                         }),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 20),
                       _QuantityField(
                         controller: _qtyController,
                         error: (_touched || _qtyController.text.isNotEmpty) ? inlineError : null,
@@ -141,21 +145,52 @@ class _OrderTicketScreenState extends ConsumerState<OrderTicketScreen> {
                         }),
                         onStep: _step,
                       ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          for (final qty in const [1, 5, 10, 25])
+                            _QuickChip(label: '+$qty', onTap: () => _step(qty)),
+                          if (_side == OrderSide.sell && held > 0)
+                            _QuickChip(label: 'All ($held)', onTap: () => _setQty(held)),
+                        ],
+                      ),
                       const SizedBox(height: 20),
-                      _InfoRow(label: 'Price', value: 'Market  ·  ₹${formatAmount(q.ltp)}'),
-                      _InfoRow(label: 'Order value', value: value == null ? '—' : formatRupee(value), strong: true),
-                      const Divider(height: 24),
-                      _InfoRow(label: 'Available balance', value: formatRupee(portfolio.balance)),
-                      _InfoRow(label: 'Holding', value: '${formatQty(held)} shares'),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Column(
+                          children: [
+                            _InfoRow(label: 'Order type', value: 'Market'),
+                            _InfoRow(label: 'Live LTP', value: '₹${formatAmount(q.ltp)}'),
+                            _InfoRow(
+                              label: 'Estimated value',
+                              value: value == null ? '—' : formatRupee(value),
+                              strong: true,
+                            ),
+                            const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Divider()),
+                            _InfoRow(label: 'Available margin', value: formatRupee(portfolio.balance)),
+                            _InfoRow(label: 'Current holding', value: '${formatQty(held)} shares'),
+                          ],
+                        ),
+                      ),
                       if (_submitError != null) ...[
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 14),
                         _ErrorBanner(message: _submitError!),
                       ],
                     ],
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                Container(
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    border: Border(top: BorderSide(color: AppColors.divider)),
+                  ),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                   child: SizedBox(
                     width: double.infinity,
                     height: 48,
@@ -164,7 +199,7 @@ class _OrderTicketScreenState extends ConsumerState<OrderTicketScreen> {
                         backgroundColor: _sideColor,
                         disabledBackgroundColor: _sideColor.withValues(alpha: 0.35),
                         disabledForegroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                       ),
                       onPressed: canSubmit ? () => _submit(parsed.value!) : null,
                       child: Text(
@@ -195,17 +230,19 @@ class _SideToggle extends StatelessWidget {
       return Expanded(
         child: InkWell(
           onTap: () => onChanged(s),
+          borderRadius: BorderRadius.circular(6),
           child: Container(
-            height: 40,
+            height: 38,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: selected ? color : Colors.white,
-              border: Border.all(color: selected ? color : AppColors.divider),
+              color: selected ? color : Colors.transparent,
+              borderRadius: BorderRadius.circular(6),
             ),
             child: Text(
               s.label,
               style: TextStyle(
-                color: selected ? Colors.white : AppColors.muted,
+                color: selected ? Colors.white : AppColors.secondary,
+                fontSize: 13.5,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 0.4,
               ),
@@ -215,7 +252,41 @@ class _SideToggle extends StatelessWidget {
       );
     }
 
-    return Row(children: [option(OrderSide.buy, AppColors.buy), option(OrderSide.sell, AppColors.sell)]);
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(children: [option(OrderSide.buy, AppColors.buy), option(OrderSide.sell, AppColors.sell)]),
+    );
+  }
+}
+
+class _QuickChip extends StatelessWidget {
+  const _QuickChip({required this.label, required this.onTap});
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(6),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Text(
+          label,
+          style: numStyle.copyWith(fontSize: 12, fontWeight: FontWeight.w500, color: AppColors.secondary),
+        ),
+      ),
+    );
   }
 }
 
@@ -239,7 +310,7 @@ class _QuantityField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Quantity', style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+        const Text('Quantity', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: AppColors.secondary)),
         const SizedBox(height: 6),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -249,13 +320,13 @@ class _QuantityField extends StatelessWidget {
                 key: const Key('qtyField'),
                 controller: controller,
                 keyboardType: const TextInputType.numberWithOptions(signed: true, decimal: true),
-                style: numStyle.copyWith(fontSize: 16),
+                style: numStyle.copyWith(fontSize: 16, fontWeight: FontWeight.w600),
                 cursorColor: color,
                 decoration: InputDecoration(
                   errorText: error,
                   errorMaxLines: 2,
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: const BorderRadius.all(Radius.circular(4)),
+                    borderRadius: const BorderRadius.all(Radius.circular(6)),
                     borderSide: BorderSide(color: color, width: 1.5),
                   ),
                 ),
@@ -287,8 +358,8 @@ class _StepButton extends StatelessWidget {
         onPressed: onTap,
         style: OutlinedButton.styleFrom(
           padding: EdgeInsets.zero,
-          side: const BorderSide(color: AppColors.divider),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+          side: const BorderSide(color: AppColors.border),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
         ),
         child: Icon(icon, size: 18, color: AppColors.text),
       ),
@@ -305,14 +376,18 @@ class _InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         children: [
-          Text(label, style: const TextStyle(fontSize: 13.5, color: AppColors.muted)),
+          Text(label, style: const TextStyle(fontSize: 13, color: AppColors.muted)),
           const Spacer(),
           Text(
             value,
-            style: numStyle.copyWith(fontSize: strong ? 15 : 13.5, fontWeight: strong ? FontWeight.w600 : null),
+            style: numStyle.copyWith(
+              fontSize: strong ? 15 : 13.5,
+              fontWeight: strong ? FontWeight.w600 : FontWeight.w500,
+              color: AppColors.text,
+            ),
           ),
         ],
       ),
@@ -331,7 +406,7 @@ class _ErrorBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.sell.withValues(alpha: 0.08),
         border: Border.all(color: AppColors.sell.withValues(alpha: 0.3)),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Text('Order rejected: $message', style: const TextStyle(color: AppColors.sell, fontSize: 13)),
     );

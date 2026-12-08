@@ -35,7 +35,6 @@ class MarketScreen extends ConsumerWidget {
       body: Column(
         children: [
           const _HeaderRow(),
-          const Divider(),
           Expanded(
             child: ListView.separated(
               itemCount: kStocks.length,
@@ -56,29 +55,40 @@ class _FeedStatus extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 7,
-          height: 7,
-          decoration: BoxDecoration(
-            color: running ? AppColors.up : AppColors.muted,
-            shape: BoxShape.circle,
+    final dotColor = running ? AppColors.up : AppColors.muted;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: running ? AppColors.up.withValues(alpha: 0.08) : AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: running ? AppColors.up.withValues(alpha: 0.25) : AppColors.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
           ),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          running ? '$tps ticks/s' : 'Paused',
-          style: numStyle.copyWith(fontSize: 12, color: AppColors.muted),
-        ),
-      ],
+          const SizedBox(width: 6),
+          Text(
+            running ? 'LIVE · $tps/s' : 'PAUSED',
+            style: numStyle.copyWith(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: running ? AppColors.up : AppColors.muted,
+              letterSpacing: 0.2,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
-const _colLtp = 96.0;
-const _colChg = 68.0;
+const _colLtp = 98.0;
+const _colChg = 66.0;
 const _colPct = 62.0;
 
 class _HeaderRow extends StatelessWidget {
@@ -86,10 +96,19 @@ class _HeaderRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const style = TextStyle(fontSize: 11, color: AppColors.muted, letterSpacing: 0.3);
-    return const Padding(
-      padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: Row(
+    const style = TextStyle(
+      fontSize: 11,
+      fontWeight: FontWeight.w600,
+      color: AppColors.muted,
+      letterSpacing: 0.4,
+    );
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border.symmetric(horizontal: BorderSide(color: AppColors.border)),
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 9, 16, 9),
+      child: const Row(
         children: [
           Expanded(child: Text('SYMBOL', style: style)),
           SizedBox(width: _colLtp, child: Text('LTP', textAlign: TextAlign.right, style: style)),
@@ -108,6 +127,7 @@ class _MarketRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final feed = ref.watch(marketFeedProvider);
+    final name = kStockBySymbol[symbol]?.name ?? '';
     return RepaintBoundary(
       child: InkWell(
         onTap: () => openOrderTicket(context, symbol),
@@ -116,14 +136,28 @@ class _MarketRow extends ConsumerWidget {
           builder: (context, q, _) {
             final color = changeColor(q.sign);
             return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(symbol,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          symbol,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 11, color: AppColors.muted),
+                        ),
+                      ],
+                    ),
                   ),
                   SizedBox(
                     width: _colLtp,
@@ -132,21 +166,29 @@ class _MarketRow extends ConsumerWidget {
                       child: FlashOnTick(
                         symbol: symbol,
                         ltp: q.ltp,
-                        child: Text(formatAmount(q.ltp),
-                            textAlign: TextAlign.right,
-                            style: numStyle.copyWith(fontSize: 14, fontWeight: FontWeight.w500)),
+                        child: Text(
+                          formatAmount(q.ltp),
+                          textAlign: TextAlign.right,
+                          style: numStyle.copyWith(fontSize: 14, fontWeight: FontWeight.w600),
+                        ),
                       ),
                     ),
                   ),
                   SizedBox(
                     width: _colChg,
-                    child: Text(formatAmount(q.change, signed: true),
-                        textAlign: TextAlign.right, style: numStyle.copyWith(fontSize: 13, color: color)),
+                    child: Text(
+                      formatAmount(q.change, signed: true),
+                      textAlign: TextAlign.right,
+                      style: numStyle.copyWith(fontSize: 12.5, color: color),
+                    ),
                   ),
                   SizedBox(
                     width: _colPct,
-                    child: Text(formatPercent(q.changePercent),
-                        textAlign: TextAlign.right, style: numStyle.copyWith(fontSize: 13, color: color)),
+                    child: Text(
+                      formatPercent(q.changePercent),
+                      textAlign: TextAlign.right,
+                      style: numStyle.copyWith(fontSize: 12.5, fontWeight: FontWeight.w500, color: color),
+                    ),
                   ),
                 ],
               ),
