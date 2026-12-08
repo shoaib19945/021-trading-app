@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
 
-/// Briefly tints a tight pill behind [child] green or red when [ltp] moves,
+/// Briefly flashes [child]'s text color green or red when [ltp] moves,
 /// with a small directional arrow showing the last tick direction.
 class FlashOnTick extends StatefulWidget {
   const FlashOnTick({
@@ -23,16 +23,16 @@ class FlashOnTick extends StatefulWidget {
 
 class _FlashOnTickState extends State<FlashOnTick> with SingleTickerProviderStateMixin {
   late final AnimationController _flash =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 200), value: 1);
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 280), value: 1);
   int _direction = 0;
-  Color _tint = Colors.transparent;
+  Color _tint = AppColors.text;
 
   @override
   void didUpdateWidget(FlashOnTick old) {
     super.didUpdateWidget(old);
     if (old.symbol != widget.symbol) {
-      // Row was rebound to another symbol (e.g. after reorder): reset, no flash.
       _direction = 0;
+      _tint = AppColors.text;
       _flash.value = 1;
       return;
     }
@@ -54,18 +54,10 @@ class _FlashOnTickState extends State<FlashOnTick> with SingleTickerProviderStat
     return AnimatedBuilder(
       animation: _flash,
       builder: (context, child) {
-        final alpha = (1 - _flash.value) * 0.12;
-        return DecoratedBox(
-          decoration: BoxDecoration(
-            color: alpha == 0 ? Colors.transparent : _tint.withValues(alpha: alpha),
-            borderRadius: const BorderRadius.all(Radius.circular(3)),
-          ),
-          child: child,
-        );
-      },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-        child: Row(
+        final color = _direction == 0
+            ? AppColors.text
+            : Color.lerp(_tint, AppColors.text, _flash.value)!;
+        return Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
@@ -78,10 +70,14 @@ class _FlashOnTickState extends State<FlashOnTick> with SingleTickerProviderStat
                       color: _tint,
                     ),
             ),
-            widget.child,
+            DefaultTextStyle.merge(
+              style: TextStyle(color: color),
+              child: child!,
+            ),
           ],
-        ),
-      ),
+        );
+      },
+      child: widget.child,
     );
   }
 }
