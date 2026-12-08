@@ -51,7 +51,7 @@ lib/
 - `MarketFeed` holds one `ValueNotifier<Quote>` **per symbol**. A row subscribes only to its own symbol, so a tick on TCS rebuilds only the TCS cells. Nothing else rebuilds.
 - Prices follow a random walk on a ₹0.05 tick size, scaled to price, with a ±10% circuit around the previous close.
 - Ticks are spread **round-robin on one timer** (`1 / (rate × 10)` seconds apart) instead of 10 bursts, so frame load stays even. Above 1000 ticks/s, several symbols tick per callback.
-- Rows are wrapped in `RepaintBoundary`; the flash is an `AnimationController` on a `ColoredBox`. No `setState` on the screen.
+- Rows are wrapped in `RepaintBoundary`; on the Market tab, `FlashOnTick` smoothly fades the LTP text color (green up / red down) alongside a directional arrow without rebuilding the text widget on animation frames. No `setState` on the screen.
 - It is the single source of truth: screens read `feed.quoteOf()` when they mount, so returning to a tab always shows current prices. Only the visible tab is mounted, so hidden screens cost nothing during ticks.
 - The feed pauses when the app is backgrounded and resumes when it comes back.
 - Watchlist rows are keyed by `watchlistId/symbol`, so a reordered row keeps its own subscription. The same stock in two lists reads the same notifier, so both show identical prices.
