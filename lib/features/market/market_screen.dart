@@ -77,9 +77,9 @@ class _FeedStatus extends StatelessWidget {
   }
 }
 
-const _colLtp = 84.0;
-const _colChg = 72.0;
-const _colPct = 64.0;
+const _colLtp = 96.0;
+const _colChg = 68.0;
+const _colPct = 62.0;
 
 class _HeaderRow extends StatelessWidget {
   const _HeaderRow();

@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
 
-/// Briefly tints a tight pill behind [child] green or red when [ltp] moves.
+/// Briefly tints a tight pill behind [child] green or red when [ltp] moves,
+/// with a small directional arrow showing the last tick direction.
 class FlashOnTick extends StatefulWidget {
   const FlashOnTick({
     super.key,
@@ -23,6 +24,7 @@ class FlashOnTick extends StatefulWidget {
 class _FlashOnTickState extends State<FlashOnTick> with SingleTickerProviderStateMixin {
   late final AnimationController _flash =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 260), value: 1);
+  int _direction = 0;
   Color _tint = Colors.transparent;
 
   @override
@@ -30,11 +32,13 @@ class _FlashOnTickState extends State<FlashOnTick> with SingleTickerProviderStat
     super.didUpdateWidget(old);
     if (old.symbol != widget.symbol) {
       // Row was rebound to another symbol (e.g. after reorder): reset, no flash.
+      _direction = 0;
       _flash.value = 1;
       return;
     }
     final diff = widget.ltp.compareTo(old.ltp);
     if (diff == 0) return;
+    _direction = diff > 0 ? 1 : -1;
     _tint = diff > 0 ? AppColors.up : AppColors.down;
     _flash.forward(from: 0);
   }
@@ -60,8 +64,23 @@ class _FlashOnTickState extends State<FlashOnTick> with SingleTickerProviderStat
         );
       },
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-        child: widget.child,
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: 14,
+              child: _direction == 0
+                  ? null
+                  : Icon(
+                      _direction > 0 ? Icons.arrow_drop_up : Icons.arrow_drop_down,
+                      size: 16,
+                      color: _tint,
+                    ),
+            ),
+            widget.child,
+          ],
+        ),
       ),
     );
   }
